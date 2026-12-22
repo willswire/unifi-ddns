@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.4.0](https://github.com/willswire/unifi-ddns/compare/v3.3.3...v3.4.0) (2026-12-22)
+
+
+### Features
+
+* support ip6=auto to update AAAA records from the connecting IPv6 address ([#239](https://github.com/willswire/unifi-ddns/issues/239)) ([9b9bad8](https://github.com/willswire/unifi-ddns/commit/9b9bad85352c7437cbb27fe7df722aedcfa2a8be)), refs [#222](https://github.com/willswire/unifi-ddns/issues/222)
+
 ## [3.3.3](https://github.com/willswire/unifi-ddns/compare/v3.3.2...v3.3.3) (2026-12-22)
 
 
