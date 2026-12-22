@@ -279,6 +279,91 @@ describe('UniFi DDNS Worker', () => {
 		expect(mockUpdateRecord).toHaveBeenCalledTimes(2);
 	});
 
+	describe('ip6=auto', () => {
+		const ipv6 = '2001:db8::1';
+
+		beforeEach(() => {
+			// Earlier tests can leave queued mockResolvedValueOnce values unused, which vi.clearAllMocks() keeps.
+			for (const mock of [mockVerify, mockListZones, mockListRecords, mockUpdateRecord]) {
+				mock.mockReset();
+			}
+		});
+
+		function mockDualStackRecords() {
+			mockVerify.mockResolvedValueOnce({ status: 'active' });
+			mockListZones.mockResolvedValueOnce({ result: [{ id: 'zone-id' }] });
+			mockListRecords
+				.mockResolvedValueOnce({ result: [{ id: 'record-id-a', name: 'home.example.com', type: 'A' }] })
+				.mockResolvedValueOnce({ result: [{ id: 'record-id-aaaa', name: 'home.example.com', type: 'AAAA' }] });
+			mockUpdateRecord.mockResolvedValue({});
+		}
+
+		function updatedRecords() {
+			return mockUpdateRecord.mock.calls.map(([, record]) => `${record.type} ${record.content}`);
+		}
+
+		it('updates the AAAA record from the IPv6 address the request arrived from', async () => {
+			mockDualStackRecords();
+			const response = await worker.fetch(
+				new Request('http://example.com/update?ip=192.0.2.1&ip6=auto&hostname=home.example.com', {
+					headers: {
+						Authorization: 'Basic ' + btoa('email@example.com:validtoken'),
+						'CF-Connecting-IP': ipv6,
+					},
+				}),
+			);
+			expect(response.status).toBe(200);
+			expect(updatedRecords()).toEqual(['A 192.0.2.1', `AAAA ${ipv6}`]);
+		});
+
+		it('prefers CF-Connecting-IPv6 when Pseudo IPv4 replaces CF-Connecting-IP', async () => {
+			mockDualStackRecords();
+			const response = await worker.fetch(
+				new Request('http://example.com/update?ip=192.0.2.1&ip6=auto&hostname=home.example.com', {
+					headers: {
+						Authorization: 'Basic ' + btoa('email@example.com:validtoken'),
+						'CF-Connecting-IP': '240.0.0.1',
+						'CF-Connecting-IPv6': ipv6,
+					},
+				}),
+			);
+			expect(response.status).toBe(200);
+			expect(updatedRecords()).toEqual(['A 192.0.2.1', `AAAA ${ipv6}`]);
+		});
+
+		it('updates only the A record when the request arrived over IPv4', async () => {
+			mockDualStackRecords();
+			const response = await worker.fetch(
+				new Request('http://example.com/update?ip=192.0.2.1&ip6=auto&hostname=home.example.com', {
+					headers: {
+						Authorization: 'Basic ' + btoa('email@example.com:validtoken'),
+						'CF-Connecting-IP': '198.51.100.7',
+					},
+				}),
+			);
+			expect(response.status).toBe(200);
+			expect(updatedRecords()).toEqual(['A 192.0.2.1']);
+		});
+
+		it('updates the AAAA record once when ip=auto and ip6=auto resolve to the same address', async () => {
+			mockVerify.mockResolvedValueOnce({ status: 'active' });
+			mockListZones.mockResolvedValueOnce({ result: [{ id: 'zone-id' }] });
+			mockListRecords.mockResolvedValueOnce({ result: [{ id: 'record-id-aaaa', name: 'home.example.com', type: 'AAAA' }] });
+			mockUpdateRecord.mockResolvedValue({});
+
+			const response = await worker.fetch(
+				new Request('http://example.com/update?ip=auto&ip6=auto&hostname=home.example.com', {
+					headers: {
+						Authorization: 'Basic ' + btoa('email@example.com:validtoken'),
+						'CF-Connecting-IP': ipv6,
+					},
+				}),
+			);
+			expect(response.status).toBe(200);
+			expect(updatedRecords()).toEqual([`AAAA ${ipv6}`]);
+		});
+	});
+
 	it('responds with 422 when ip6 parameter is not a valid IPv6 address', async () => {
 		const response = await worker.fetch(
 			new Request('http://example.com/update?ip=192.0.2.1&ip6=not-an-ipv6&hostname=home.example.com', {

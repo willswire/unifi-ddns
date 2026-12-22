@@ -120,7 +120,21 @@ Use `ip=auto` instead of `ip=%i` in your server URL to have the Cloudflare Worke
 
 Note that UniFi devices check for DDNS updates on a timer (approximately every two minutes), not only when the WAN IP changes. This means `ip=auto` will work even if your router's local IP never changes — the worker will still resolve your public IP on each request.
 
-## 12. How do I troubleshoot common deployment errors?
+## 12. How do I update both A and AAAA records (dual stack)?
+
+UniFi can only fill in the WAN IPv4 address (`%i`) in the server URL; there is no placeholder for an IPv6 address. Use `ip6=auto` to have the worker take the IPv6 address the request arrived from (the `CF-Connecting-IP` header, or `CF-Connecting-IPv6` if your zone has Pseudo IPv4 enabled):
+
+`<worker-name>.<worker-subdomain>.workers.dev/update?ip=%i&ip6=auto&hostname=%h`
+
+Create both an A and an AAAA record for the hostname in Cloudflare first.
+
+This works only when your gateway reaches the worker over IPv6, which is normal when the gateway has IPv6 on its WAN. When a request arrives over IPv4, the worker updates the A record, skips the AAAA record, and logs `ip6=auto: the request did not arrive over IPv6, so no AAAA record is updated.` instead of failing. To check which protocol your gateway uses, look at the `Requester IP` line in the worker logs (see FAQ #14): an address containing `:` is IPv6.
+
+Do not pass `ip6=%i`: `%i` is always an IPv4 address, so the worker rejects it with `The "ip6" parameter must be a valid IPv6 address.`
+
+If you have another way to learn the IPv6 address (for example a script on a server), you can still pass it directly with `ip6=<address>`.
+
+## 13. How do I troubleshoot common deployment errors?
 
 **"Missing entry-point" error:**
 Make sure you run `wrangler deploy` from inside the cloned `unifi-ddns` directory, not from a parent directory.
@@ -131,7 +145,7 @@ Run `npm install` before `wrangler deploy`. The Cloudflare SDK must be installed
 **"Could not read package.json" when using Click to Deploy:**
 The Click to Deploy button may fail if your Cloudflare Pages build settings are misconfigured. Try deploying via the Wrangler CLI instead (Option 2 in the README).
 
-## 13. How can I check worker logs for debugging?
+## 14. How can I check worker logs for debugging?
 
 1. Install [Wrangler CLI](https://developers.cloudflare.com/workers/wrangler/install-and-update/) if you haven't already.
 2. Run `wrangler tail` to stream real-time logs from your deployed worker.
@@ -143,14 +157,14 @@ Common error messages and their meanings:
 - **"No zones found"** or **"More than one zone"** — Your API token is not scoped to exactly one zone. Create a new token with the correct scope.
 - **"No record found"** — The DNS record must already exist in Cloudflare before the worker can update it. Manually create an A or AAAA record first.
 
-## 14. What should I do if I continue to experience issues with DDNS updates?
+## 15. What should I do if I continue to experience issues with DDNS updates?
 
 - **Verify Configuration:**
   - Double-check all entries in your DDNS settings for accuracy.
 
 - **Check Logs:**
   - Review system logs on your UniFi device for error messages.
-  - Use `wrangler tail` to check Cloudflare Worker logs (see FAQ #13).
+  - Use `wrangler tail` to check Cloudflare Worker logs (see FAQ #14).
 
 - **Seek Community Assistance:**
   - Engage with the community by posting issues or questions on relevant GitHub repositories or forums.
