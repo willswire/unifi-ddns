@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.3.2](https://github.com/willswire/unifi-ddns/compare/v3.3.1...v3.3.2) (2026-12-22)
+
+
+### Bug Fixes
+
+* **deps:** resolve open security advisories ([#236](https://github.com/willswire/unifi-ddns/issues/236)) ([f205c2f](https://github.com/willswire/unifi-ddns/commit/f205c2f5e562220e5efe63e60f9a59ba0dcbfe97))
+* **deps:** update all dependencies ([#224](https://github.com/willswire/unifi-ddns/issues/224)) ([3da8d85](https://github.com/willswire/unifi-ddns/commit/3da8d85a20a9cd2cf2bda9782576d74f4596500f))
+
 ## [3.3.1](https://github.com/willswire/unifi-ddns/compare/v3.3.0...v3.3.1) (2026-03-04)
 
 
