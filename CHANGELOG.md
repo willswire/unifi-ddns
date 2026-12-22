@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.3.3](https://github.com/willswire/unifi-ddns/compare/v3.3.2...v3.3.3) (2026-12-22)
+
+
+### Bug Fixes
+
+* **deps:** update all dependencies ([#237](https://github.com/willswire/unifi-ddns/issues/237)) ([771e309](https://github.com/willswire/unifi-ddns/commit/771e3093ccaa2ab666681dc7f178f11734afc7f4))
+
 ## [3.3.2](https://github.com/willswire/unifi-ddns/compare/v3.3.1...v3.3.2) (2026-12-22)
 
 
