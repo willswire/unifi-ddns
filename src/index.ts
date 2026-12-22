@@ -36,7 +36,7 @@ function constructDNSRecords(request: Request): AddressableRecord[] {
 	const url = new URL(request.url);
 	const params = url.searchParams;
 	let ip = (params.get('ip') || params.get('myip'))?.trim() || null;
-	const ip6 = params.get('ip6')?.trim() || null;
+	let ip6 = params.get('ip6')?.trim() || null;
 	const hostname = params.get('hostname')?.trim() || null;
 
 	if (ip === null || ip === undefined) {
@@ -46,6 +46,26 @@ function constructDNSRecords(request: Request): AddressableRecord[] {
 		if (ip === null) {
 			throw new HttpError(500, 'Request asked for ip=auto but client IP address cannot be determined.');
 		}
+	}
+
+	if (ip6 === 'auto') {
+		// UniFi can only substitute the WAN IPv4 address (%i), so ip6=auto takes the IPv6 address the
+		// request arrived from. CF-Connecting-IPv6 is set instead of CF-Connecting-IP when the zone has
+		// Pseudo IPv4 enabled.
+		const connectingIp = request.headers.get('CF-Connecting-IPv6') || request.headers.get('CF-Connecting-IP');
+		if (connectingIp?.includes(':')) {
+			ip6 = connectingIp;
+		} else {
+			console.log('ip6=auto: the request did not arrive over IPv6, so no AAAA record is updated.');
+			ip6 = null;
+		}
+	} else if (ip6 !== null && !ip6.includes(':')) {
+		throw new HttpError(422, 'The "ip6" parameter must be a valid IPv6 address.');
+	}
+
+	if (ip6 === ip) {
+		// ip=auto and ip6=auto over IPv6 resolve to the same address: update the AAAA record once.
+		ip6 = null;
 	}
 
 	if (hostname === null || hostname === undefined) {
@@ -67,10 +87,7 @@ function constructDNSRecords(request: Request): AddressableRecord[] {
 			ttl: 1,
 		});
 
-		if (ip6 !== null && ip6 !== undefined) {
-			if (!ip6.includes(':')) {
-				throw new HttpError(422, 'The "ip6" parameter must be a valid IPv6 address.');
-			}
+		if (ip6 !== null) {
 			records.push({
 				content: ip6,
 				name,

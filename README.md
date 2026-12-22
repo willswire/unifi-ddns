@@ -54,6 +54,7 @@ UniFi devices running older firmware do not natively support Cloudflare as a DDN
    - **Password:** Cloudflare User API Token *(not an Account API Token)*
    - **Server:** `<worker-name>.<worker-subdomain>.workers.dev/update?ip=%i&hostname=%h`
      *(Omit `https://`)*
+   - **Dual stack (A + AAAA):** add `&ip6=auto` to the server URL to also update the AAAA record from the IPv6 address your gateway connects from. See [FAQ #12](docs/faq.md#12-how-do-i-update-both-a-and-aaaa-records-dual-stack).
 
 ## 🛠️ **Testing & Troubleshooting**
 
