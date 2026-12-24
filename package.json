@@ -11,11 +11,11 @@
 		"cf-typegen": "wrangler types"
 	},
 	"devDependencies": {
-		"@cloudflare/workers-types": "5.20261217.1",
+		"@cloudflare/workers-types": "5.20261223.1",
 		"@vitest/coverage-v8": "5.1.2",
 		"typescript": "7.1.2",
 		"vitest": "5.1.2",
-		"wrangler": "4.176.2"
+		"wrangler": "4.177.0"
 	},
 	"dependencies": {
 		"@cloudflare/types": "8.0.1",
