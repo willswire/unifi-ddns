@@ -128,7 +128,21 @@ UniFi can only fill in the WAN IPv4 address (`%i`) in the server URL; there is n
 
 Create both an A and an AAAA record for the hostname in Cloudflare first.
 
-This works only when your gateway reaches the worker over IPv6, which is normal when the gateway has IPv6 on its WAN. When a request arrives over IPv4, the worker updates the A record, skips the AAAA record, and logs `ip6=auto: the request did not arrive over IPv6, so no AAAA record is updated.` instead of failing. To check which protocol your gateway uses, look at the `Requester IP` line in the worker logs (see FAQ #14): an address containing `:` is IPv6.
+This works only when your gateway reaches the worker over IPv6. When a request arrives over IPv4, the worker updates the A record, skips the AAAA record, and logs `ip6=auto: the request did not arrive over IPv6, so no AAAA record is updated.` instead of failing. To check which protocol your gateway uses, look at the `Requester IP` line in the worker logs (see FAQ #14): an address containing `:` is IPv6.
+
+**If the worker logs show an IPv4 `Requester IP`:** `inadyn`, the DDNS client on newer UniFi gateways, tries IPv4 first for `custom` providers since version 2.11.0, even when the WAN has IPv6. It has no setting to change this, but it does fall back to IPv6 when it cannot connect over IPv4. To trigger that fallback, add a DNS policy in UniFi:
+
+- **Type:** A record
+- **Hostname:** your worker's hostname (`<worker-name>.<worker-subdomain>.workers.dev`)
+- **IP address:** `0.0.0.0`
+
+If updates then stop and the gateway logs show `SSL handshake with <worker hostname> failed`, `0.0.0.0` is reaching a web server on the gateway itself. Try `192.0.2.1` (an address reserved for documentation) in the policy instead.
+
+With this policy in place:
+
+- Keep `ip=%i` in the server URL. `ip=auto` would also resolve to the IPv6 address, and the A record would no longer be updated.
+- Both records depend on IPv6. If the WAN loses IPv6, neither is updated until it returns or you remove the policy.
+- Devices that use the gateway for DNS also get this address for the worker's hostname, so they can reach the worker only over IPv6.
 
 Do not pass `ip6=%i`: `%i` is always an IPv4 address, so the worker rejects it with `The "ip6" parameter must be a valid IPv6 address.`
 
